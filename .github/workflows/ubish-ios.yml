@@ -37,15 +37,16 @@ jobs:
             CODE_SIGNING_REQUIRED=NO \
             DEVELOPMENT_TEAM=
 
-      - name: Package UbiSH app
+      - name: Package UbiSH IPA
         run: |
-          mkdir -p build/artifacts
+          mkdir -p build/artifacts build/Payload
           APP="build/DerivedData/Build/Products/Release-iphoneos/UbiSH.app"
           if [ ! -d "$APP" ]; then
             APP="build/DerivedData/Build/Products/Release-iphoneos/iSH.app"
           fi
           test -d "$APP"
-          ditto -c -k --sequesterRsrc --keepParent "$APP" build/artifacts/UbiSH-unsigned.app.zip
+          cp -R "$APP" build/Payload/
+          (cd build && zip -qry artifacts/UbiSH-unsigned.ipa Payload)
           if [ -d "$APP.dSYM" ]; then
             ditto -c -k --sequesterRsrc --keepParent "$APP.dSYM" build/artifacts/UbiSH.app.dSYM.zip
           fi
@@ -53,7 +54,7 @@ jobs:
       - name: Upload UbiSH artifact
         uses: actions/upload-artifact@v4
         with:
-          name: UbiSH-unsigned-iphoneos
+          name: UbiSH-unsigned-ipa
           path: build/artifacts/*
           if-no-files-found: error
           retention-days: 14

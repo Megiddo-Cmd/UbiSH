@@ -73,7 +73,16 @@ static NSString *const kSkipStartupMessage = @"Skip Startup Message";
 
 - (int)boot {
 #if !ISH_LINUX
-    NSURL *root = [Roots.instance rootUrl:Roots.instance.defaultRoot];
+    NSString *defaultRoot = Roots.instance.defaultRoot;
+    if (defaultRoot.length == 0) {
+        NSLog(@"UbiSH: no default root is available; bundled root import failed");
+        return -1;
+    }
+    NSURL *root = [Roots.instance rootUrl:defaultRoot];
+    if (root == nil) {
+        NSLog(@"UbiSH: failed to resolve the default root URL");
+        return -1;
+    }
 
     int err = mount_root(&fakefs, [root URLByAppendingPathComponent:@"data"].fileSystemRepresentation);
     if (err < 0)

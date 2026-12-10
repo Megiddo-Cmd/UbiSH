@@ -43,15 +43,18 @@ static NSString *kDefaultRoot = @"Default Root";
         NSAssert(error == nil, @"couldn't list roots: %@", error);
         self.roots = [rootNames mutableCopy];
         if (!self.roots.count) {
-            // import default root
-            NSError *error;
-            if (![self importRootFromArchive:[NSBundle.mainBundle URLForResource:@"root" withExtension:@"tar.gz"]
-                                        name:@"default"
-                                       error:&error
-                            progressReporter:nil]) {
-                NSAssert(NO, @"failed to import default root, error %@", error);
+            // Do not continue with a nil defaultRoot: booting with it makes
+            // NSURL throw and abort the application during launch.
+            NSError *importError = nil;
+            NSURL *archive = [NSBundle.mainBundle URLForResource:@"root" withExtension:@"tar.gz"];
+            if (archive != nil && [self importRootFromArchive:archive
+                                                         name:@"default"
+                                                        error:&importError
+                                             progressReporter:nil]) {
+                _wantsVersionFile = YES;
+            } else {
+                NSLog(@"UbiSH: failed to import bundled default root: %@", importError);
             }
-            _wantsVersionFile = YES;
         }
         [self observe:@[@"roots"] options:0 owner:self usingBlock:^(typeof(self) self) {
             if (self.defaultRoot == nil && self.roots.count)
@@ -74,6 +77,8 @@ static NSString *kDefaultRoot = @"Default Root";
 }
 
 - (NSURL *)rootUrl:(NSString *)name {
+    if (name.length == 0)
+        return nil;
     return [RootsDir() URLByAppendingPathComponent:name];
 }
 
