@@ -168,6 +168,10 @@
 }
 
 - (int)startSession {
+    if (self.sessionTerminal != nil) {
+        NSLog(@"UbiSH: ignoring duplicate terminal session start");
+        return 0;
+    }
     NSArray<NSString *> *command = UserPreferences.shared.launchCommand;
 
 #if !ISH_LINUX
