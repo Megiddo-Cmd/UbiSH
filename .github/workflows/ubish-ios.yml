@@ -1,0 +1,59 @@
+name: UbiSH iOS build
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["main", "master"]
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - name: Checkout UbiSH
+        uses: actions/checkout@v6
+        with:
+          submodules: true
+
+      - name: Install build dependencies
+        run: brew install llvm lld ninja libarchive meson
+
+      - name: Apply syscall diagnostics patch
+        run: git apply patches/ish-syscall-diagnostics.patch
+
+      - name: Build unsigned iOS app
+        run: |
+          xcodebuild \
+            -project iSH.xcodeproj \
+            -scheme iSH \
+            -configuration Release \
+            -sdk iphoneos \
+            -arch arm64 \
+            -derivedDataPath build/DerivedData \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            DEVELOPMENT_TEAM=
+
+      - name: Package UbiSH app
+        run: |
+          mkdir -p build/artifacts
+          APP="build/DerivedData/Build/Products/Release-iphoneos/UbiSH.app"
+          if [ ! -d "$APP" ]; then
+            APP="build/DerivedData/Build/Products/Release-iphoneos/iSH.app"
+          fi
+          test -d "$APP"
+          ditto -c -k --sequesterRsrc --keepParent "$APP" build/artifacts/UbiSH-unsigned.app.zip
+          if [ -d "$APP.dSYM" ]; then
+            ditto -c -k --sequesterRsrc --keepParent "$APP.dSYM" build/artifacts/UbiSH.app.dSYM.zip
+          fi
+
+      - name: Upload UbiSH artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: UbiSH-unsigned-iphoneos
+          path: build/artifacts/*
+          if-no-files-found: error
+          retention-days: 14

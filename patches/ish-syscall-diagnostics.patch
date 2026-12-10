@@ -1,0 +1,37 @@
+diff --git a/kernel/calls.c b/kernel/calls.c
+index 23e3306..8568c60 100644
+--- a/kernel/calls.c
++++ b/kernel/calls.c
+@@ -19,6 +19,18 @@ dword_t syscall_success_stub(void) {
+     return 0;
+ }
+ 
++/*
++ * Keep the first diagnostic useful when a modern userspace reaches a syscall
++ * that iSH does not implement yet.  The register dump is intentionally kept
++ * at the dispatcher boundary: at this point the values are still the guest
++ * ABI arguments, before a handler or fallback can modify them.
++ */
++static void log_unimplemented_syscall(const char *kind, unsigned nr, struct cpu_state *cpu) {
++    printk("%d(%s) %s syscall %u eip=0x%x args=[0x%x,0x%x,0x%x,0x%x,0x%x,0x%x]\n",
++        current->pid, current->comm, kind, nr, cpu->eip,
++        cpu->ebx, cpu->ecx, cpu->edx, cpu->esi, cpu->edi, cpu->ebp);
++}
++
+ #if is_gcc(8) || is_clang(21)
+ #pragma GCC diagnostic ignored "-Wcast-function-type"
+ #endif
+@@ -261,11 +273,11 @@ void handle_interrupt(int interrupt) {
+     if (interrupt == INT_SYSCALL) {
+         unsigned syscall_num = cpu->eax;
+         if (syscall_num >= NUM_SYSCALLS || syscall_table[syscall_num] == NULL) {
+-            printk("%d(%s) missing syscall %d\n", current->pid, current->comm, syscall_num);
++            log_unimplemented_syscall("missing", syscall_num, cpu);
+             cpu->eax = _ENOSYS;
+         } else {
+             if (syscall_table[syscall_num] == (syscall_t) syscall_stub) {
+-                printk("%d(%s) stub syscall %d\n", current->pid, current->comm, syscall_num);
++                log_unimplemented_syscall("stub", syscall_num, cpu);
+             }
+             STRACE("%d call %-3d ", current->pid, syscall_num);
+             int result = syscall_table[syscall_num](cpu->ebx, cpu->ecx, cpu->edx, cpu->esi, cpu->edi, cpu->ebp);
