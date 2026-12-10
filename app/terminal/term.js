@@ -67,9 +67,10 @@ exports.write = (data) => {
     term.io.writeUTF16(decoder.decode(lib.codec.stringToCodeUnitArray(data)));
     syncProp('applicationCursor', term.keyboard.applicationCursor);
 };
-term.io.sendString = term.io.onVTKeyStroke = (data) => {
-    native.sendInput(data);
-};
+// Keyboard input is delivered by TerminalView's UITextInput implementation.
+// Do not forward hterm's WebView keyboard callback as well, or every key is
+// sent twice: once by insertText: and once by onVTKeyStroke.
+term.io.sendString = term.io.onVTKeyStroke = (_data) => {};
 
 // hterm size updates native size
 term.io.onTerminalResize = () => native.resize();

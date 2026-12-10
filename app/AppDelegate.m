@@ -197,6 +197,11 @@ void SyncHostname(void) {
                     NULL, 0, NI_NUMERICHOST);
         [resolvConf appendFormat:@"nameserver %s\n", address];
     }
+    if (resolvConf.length == 0) {
+        // Some iOS network configurations expose no resolver through
+        // res_getservers(). Keep package managers usable in that case.
+        [resolvConf appendString:@"nameserver 1.1.1.1\nnameserver 8.8.8.8\n"];
+    }
     
     current = pid_get_task(1);
     struct fd *fd = generic_open("/etc/resolv.conf", O_WRONLY_ | O_CREAT_ | O_TRUNC_, 0666);
