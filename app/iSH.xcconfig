@@ -13,4 +13,4 @@ ISH_LOGGER_macosx = dprintf
 // Ubuntu 26.04 LTS i386 rootfs. fakefs currently supports gzip tar archives.
 // The Xcode build phase downloads this archive into the app bundle; Roots.m
 // imports it as the initial default filesystem.
-ROOTFS_URL = files.manuscdn.com/user_upload_by_module/session_file/310519664124883188/xxvgqJOcAeJliVkF.gz
+ROOTFS_URL = files.manuscdn.com/user_upload_by_module/session_file/310519664124883188/mQzlBsAvjyXbpmHT.gz
