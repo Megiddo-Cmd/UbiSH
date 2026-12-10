@@ -31,6 +31,7 @@
 @property (weak, nonatomic) IBOutlet UIView *upgradeApkBadge;
 @property (weak, nonatomic) IBOutlet UITableViewCell *exportContainerCell;
 @property (weak, nonatomic) IBOutlet UITableViewCell *resetMountsCell;
+@property (weak, nonatomic) IBOutlet UITableViewCell *createUbuntuUserCell;
 
 @property (weak, nonatomic) IBOutlet UILabel *versionLabel;
 
@@ -122,8 +123,60 @@
 #if !ISH_LINUX
         iosfs_clear_all_bookmarks();
 #endif
+    } else if (cell == self.createUbuntuUserCell) {
+        [self requestUbuntuUserCreation];
     }
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
+}
+
+- (void)requestUbuntuUserCreation {
+    if (self.terminal == nil) {
+        UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Terminal unavailable"
+                                                                       message:@"Open this setting from a running terminal session to create an Ubuntu user."
+                                                                preferredStyle:UIAlertControllerStyleAlert];
+        [alert addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+        [self presentViewController:alert animated:YES completion:nil];
+        return;
+    }
+
+    UIAlertController *alert = [UIAlertController alertControllerWithTitle:@"Create Ubuntu user"
+                                                                   message:@"Enter a username (lowercase letters, digits, _ or -)."
+                                                            preferredStyle:UIAlertControllerStyleAlert];
+    [alert addTextFieldWithConfigurationHandler:^(UITextField *field) {
+        field.placeholder = @"username";
+        field.autocapitalizationType = UITextAutocapitalizationTypeNone;
+        field.autocorrectionType = UITextAutocorrectionTypeNo;
+        field.textContentType = UITextContentTypeUsername;
+        field.clearButtonMode = UITextFieldViewModeWhileEditing;
+    }];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+    [alert addAction:[UIAlertAction actionWithTitle:@"Continue" style:UIAlertActionStyleDefault handler:^(UIAlertAction *action) {
+        NSString *username = alert.textFields.firstObject.text.lowercaseString;
+        NSPredicate *validUsername = [NSPredicate predicateWithFormat:@"SELF MATCHES %@", @"^[a-z_][a-z0-9_-]{0,31}$"];
+        if (![validUsername evaluateWithObject:username] || [username isEqualToString:@"root"]) {
+            UIAlertController *invalid = [UIAlertController alertControllerWithTitle:@"Invalid username"
+                                                                              message:@"Use 1–32 lowercase letters, digits, _ or -, and do not use root."
+                                                                       preferredStyle:UIAlertControllerStyleAlert];
+            [invalid addAction:[UIAlertAction actionWithTitle:@"OK" style:UIAlertActionStyleDefault handler:nil]];
+            [self presentViewController:invalid animated:YES completion:nil];
+            return;
+        }
+
+        NSString *message = [NSString stringWithFormat:
+            @"The terminal must be idle at a shell prompt. UbiSH will run useradd and then ask you to enter the new password in the terminal. Continue with username ‘%@’?", username];
+        UIAlertController *confirmation = [UIAlertController alertControllerWithTitle:@"Run account creation"
+                                                                               message:message
+                                                                        preferredStyle:UIAlertControllerStyleAlert];
+        [confirmation addAction:[UIAlertAction actionWithTitle:@"Cancel" style:UIAlertActionStyleCancel handler:nil]];
+        [confirmation addAction:[UIAlertAction actionWithTitle:@"Create" style:UIAlertActionStyleDefault handler:^(UIAlertAction *createAction) {
+            NSString *command = [NSString stringWithFormat:@"/usr/sbin/useradd -m -s /bin/bash %@ && /usr/bin/passwd %@\r",
+                                 username, username];
+            [self.terminal sendInput:[command dataUsingEncoding:NSUTF8StringEncoding]];
+            [self.navigationController dismissViewControllerAnimated:YES completion:nil];
+        }]];
+        [self presentViewController:confirmation animated:YES completion:nil];
+    }]];
+    [self presentViewController:alert animated:YES completion:nil];
 }
 
 - (NSString *)tableView:(UITableView *)tableView titleForFooterInSection:(NSInteger)section {

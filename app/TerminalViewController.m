@@ -399,10 +399,11 @@
 
 - (IBAction)showAbout:(id)sender {
     UINavigationController *navigationController = [[UIStoryboard storyboardWithName:@"About" bundle:nil] instantiateInitialViewController];
+    AboutViewController *aboutViewController = (AboutViewController *) navigationController.topViewController;
+    aboutViewController.terminal = self.sessionTerminal;
     if ([sender isKindOfClass:[UIGestureRecognizer class]]) {
         UIGestureRecognizer *recognizer = sender;
         if (recognizer.state == UIGestureRecognizerStateBegan) {
-            AboutViewController *aboutViewController = (AboutViewController *) navigationController.topViewController;
             aboutViewController.includeDebugPanel = YES;
         } else {
             return;

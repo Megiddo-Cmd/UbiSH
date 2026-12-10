@@ -6,6 +6,7 @@
 //
 
 #import <UIKit/UIKit.h>
+#import "Terminal.h"
 
 NS_ASSUME_NONNULL_BEGIN
 
@@ -13,6 +14,7 @@ NS_ASSUME_NONNULL_BEGIN
 
 @property BOOL includeDebugPanel;
 @property BOOL recoveryMode;
+@property (nullable, nonatomic) Terminal *terminal;
 
 @end
 
