@@ -161,7 +161,7 @@ bool (*remove_user_default)(const char *name);
             kPreferenceOverrideControlSpaceKey: @(NO),
             kPreferenceDisableDimmingKey: @(NO),
             kPreferenceLaunchCommandKey: @[@"/bin/login", @"-f", @"root"],
-            kPreferenceBootCommandKey: @[@"/sbin/init"],
+            kPreferenceBootCommandKey: @[@"/bin/bash", @"-l"],
             kPreferenceBlinkCursorKey: @(NO),
             kPreferenceCursorStyleKey: @(CursorStyleBlock),
             kPreferenceHideStatusBarKey: @(NO),
@@ -169,7 +169,13 @@ bool (*remove_user_default)(const char *name);
             kPreferenceThemeKey: @"Default",
             kHostnameOverrideKey: UIDevice.currentDevice.name,
         }];
-        // https://webkit.org/blog/10247/new-webkit-features-in-safari-13-1/
+        // Ubuntu's /sbin/init points to systemd, which cannot run inside iSH
+        // and exits before the first terminal session is created. Migrate
+        // installations that still have the old iSH default.
+        NSArray *bootCommand = [_defaults stringArrayForKey:kPreferenceBootCommandKey];
+        if ([bootCommand isEqual:@[@"/sbin/init"]])
+            [_defaults setObject:@[@"/bin/bash", @"-l"] forKey:kPreferenceBootCommandKey];
+        // https://webkit.org/blog/10247/webkit-new-features-in-safari-13-1/
         if (@available(iOS 13.4, *)) {
             [_defaults registerDefaults:@{
                 kPreferenceFontFamilyKey: kSystemMonospacedFontName,

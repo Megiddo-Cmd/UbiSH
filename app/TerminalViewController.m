@@ -172,8 +172,10 @@
 
 #if !ISH_LINUX
     int err = become_new_init_child();
-    if (err < 0)
+    if (err < 0) {
+        NSLog(@"UbiSH: could not create terminal init child: %d", err);
         return err;
+    }
     struct tty *tty;
     self.sessionTerminal = nil;
     Terminal *terminal = [Terminal createPseudoTerminal:&tty];
