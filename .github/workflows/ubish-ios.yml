@@ -2,11 +2,12 @@ name: UbiSH iOS build
 
 on:
   workflow_dispatch:
+  release:
   push:
     branches: ["main", "master"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-ios:
@@ -46,7 +47,10 @@ jobs:
           fi
           test -d "$APP"
           cp -R "$APP" build/Payload/
-          (cd build && zip -qry artifacts/UbiSH-unsigned.ipa Payload)
+          VERSION=$(xcodebuild -project iSH.xcodeproj -scheme iSH -showBuildSettings 2>/dev/null | awk -F' = ' '/MARKETING_VERSION/ {print $2; exit}')
+          VERSION=${VERSION:-1.3.3}
+          (cd build && zip -qry "artifacts/UbiSH-${VERSION}.ipa" Payload)
+          cp "build/artifacts/UbiSH-${VERSION}.ipa" "build/artifacts/iSH-${VERSION}.ipa"
           if [ -d "$APP.dSYM" ]; then
             ditto -c -k --sequesterRsrc --keepParent "$APP.dSYM" build/artifacts/UbiSH.app.dSYM.zip
           fi
@@ -58,3 +62,11 @@ jobs:
           path: build/artifacts/*
           if-no-files-found: error
           retention-days: 14
+
+      - name: Upload IPA files to GitHub Release
+        if: github.event_name == 'release'
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            build/artifacts/iSH-*.ipa
+            build/artifacts/UbiSH-*.ipa

@@ -160,8 +160,8 @@ bool (*remove_user_default)(const char *name);
             kPreferenceHideExtraKeysWithExternalKeyboardKey: @(NO),
             kPreferenceOverrideControlSpaceKey: @(NO),
             kPreferenceDisableDimmingKey: @(NO),
-            kPreferenceLaunchCommandKey: @[@"/bin/login", @"-f", @"root"],
-            kPreferenceBootCommandKey: @[@"/bin/bash", @"-l"],
+            kPreferenceLaunchCommandKey: @[@"/usr/bin/bash", @"-li"],
+            kPreferenceBootCommandKey: @[@"/usr/bin/bash", @"-li"],
             kPreferenceBlinkCursorKey: @(NO),
             kPreferenceCursorStyleKey: @(CursorStyleBlock),
             kPreferenceHideStatusBarKey: @(NO),
@@ -173,8 +173,12 @@ bool (*remove_user_default)(const char *name);
         // and exits before the first terminal session is created. Migrate
         // installations that still have the old iSH default.
         NSArray *bootCommand = [_defaults stringArrayForKey:kPreferenceBootCommandKey];
-        if ([bootCommand isEqual:@[@"/sbin/init"]])
-            [_defaults setObject:@[@"/bin/bash", @"-l"] forKey:kPreferenceBootCommandKey];
+        if ([bootCommand isEqual:@[@"/sbin/init"]] ||
+            [bootCommand isEqual:@[@"/bin/bash", @"-l"]])
+            [_defaults setObject:@[@"/usr/bin/bash", @"-li"] forKey:kPreferenceBootCommandKey];
+        NSArray *launchCommand = [_defaults stringArrayForKey:kPreferenceLaunchCommandKey];
+        if ([launchCommand isEqual:@[@"/bin/login", @"-f", @"root"]])
+            [_defaults setObject:@[@"/usr/bin/bash", @"-li"] forKey:kPreferenceLaunchCommandKey];
         // https://webkit.org/blog/10247/webkit-new-features-in-safari-13-1/
         if (@available(iOS 13.4, *)) {
             [_defaults registerDefaults:@{
